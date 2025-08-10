@@ -441,6 +441,16 @@ bool Axis::run_homing() {
 }
 
 bool Axis::run_idle_loop() {
+    CRITICAL_SECTION() {
+        if (controller_.config_.load_encoder_axis < AXIS_COUNT) {
+            Axis* ax = &axes[controller_.config_.load_encoder_axis];
+            controller_.pos_estimate_circular_src_.connect_to(&ax->encoder_.pos_circular_);
+            controller_.pos_wrap_src_.connect_to(&controller_.config_.circular_setpoint_range);
+            controller_.pos_estimate_linear_src_.connect_to(&ax->encoder_.pos_estimate_);
+            controller_.vel_estimate_src_.connect_to(&ax->encoder_.vel_estimate_);
+        }
+    }
+
     last_drv_fault_ = motor_.gate_driver_.get_error();
     mechanical_brake_.engage();
     set_step_dir_active(config_.enable_step_dir && config_.step_dir_always_on);
